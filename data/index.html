@@ -1,0 +1,214 @@
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>ESP8266MJM</title>
+    <meta name="viewport" content="width=device-width, initial-scale=2.0, user-scalable=no" />
+
+
+    <style>
+        .LedLight {
+            background: Gray;
+            border-radius: 5%;
+            width: 50px;
+            height: 50px;
+            border: 1px solid #679403;
+            align-content: center;
+            cursor: pointer;
+        }
+
+        .stWLev {
+            display: inline-block;
+            border: 5px solid transparent;
+            border-top-color: green;
+            border-radius: 50%;
+            border-style: solid;
+            margin: 2px;
+        }
+
+        .WRssi-3 .wv4.stWLev,
+        .WRssi-2 .wv4.stWLev, .WRssi-2 .wv3.stWLev,
+        .WRssi-1 .wv4.stWLev, .WRssi-1 .wv3.stWLev, .WRssi-1 .wv2.stWLev {
+            border-top-color: silver;
+        }
+
+        .WRssi-0 .wv4.stWLev, .WRssi-0 .wv3.stWLev, .WRssi-0 .wv2.stWLev {
+            border-top-color: orange;
+        }
+
+        .WRssi-0 .wv1.stWLev {
+            border-top-color: Red;
+        }
+    </style>
+
+    <script>
+        var wifiRssi;
+        var LedNum = 4;
+        var IdLedLight = [];
+        for (let i = 0; i < LedNum; i++) { IdLedLight[i] = document.getElementById("LedLight[" + i + "]"); }
+        var T0Var = setInterval(FcTime, 1000);  //Refresh this delay for time on id="TimeVal"
+        var LedDynamicInterval = 1000;  //Refresh this delay on id="LedLight[]"
+        var T1Var = setInterval(FCledstate, LedDynamicInterval);
+
+        var DevLocal = 0;	//--------
+        var LedStateJSON;
+        if (DevLocal) {
+            LedStateJSON = "{\"Leds\"\:{\"0\":\"On\",\"1\"\:\"Off\"},\"RSSI\":\"-6\"}";
+            FCJSONLedToState();
+        }
+
+        function FcTime() { //Refresh time on  id="TimeVal"
+            var d = new Date();
+            var t = d.toLocaleTimeString();
+            document.getElementById("TimeVal").innerHTML = t;
+        };
+
+
+        function FCledstate() {
+            console.log("Get Led State!");  //Write to client console
+            var xhr = new XMLHttpRequest(); //Create xhr object
+            var url = "/ledstate";          //Server url serve this data
+
+            xhr.onreadystatechange = function () {  //xhr event
+                if (this.readyState == 4 && this.status == 200) {   //Answer was done
+                    LedStateJSON = this.responseText;   //Get data from xhr
+                    FCJSONLedToState(); //User data on this page
+                }
+            };
+            xhr.open("GET", url, true); //Get data from url to xhr object
+            xhr.send();
+        };
+
+        function FCledToggle(Ln) {
+
+            var xhr = new XMLHttpRequest();
+            var url = "/ledtoggle?L=" + Ln;
+            xhr.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    LedStateJSON = this.responseText;
+                    FCJSONLedToState();
+                }
+            };
+
+            xhr.open("GET", url, true);
+            xhr.send();
+        };
+
+        function FCledInputVal(Ln) {
+            if (event.keyCode == 13) {
+                var LVal = document.getElementsByName("LedInputVal")[0].value;
+                var xhr = new XMLHttpRequest();
+                var url = "/ledAnalog?L=" + Ln + "&V=" + LVal;
+                xhr.onreadystatechange = function () {
+                    if (this.readyState == 4 && this.status == 200) {
+                        LedStateJSON = this.responseText;
+                    }
+                };
+
+                xhr.open("GET", url, true);
+                xhr.send();
+            }
+        }
+
+        function FCledNumVal(Ln, LVal) {
+            var xhr = new XMLHttpRequest();
+            var url = "/ledAnalog?L=" + Ln + "&V=" + LVal;
+            xhr.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    LedStateJSON = this.responseText;
+                }
+            };
+
+            xhr.open("GET", url, true);
+            xhr.send();
+
+        }
+
+        function FCJSONLedToState() {
+            var obj = JSON.parse(LedStateJSON); //Create JSON Object from JSON data LedStateJSON
+            wifiRssi = obj.RSSI;
+            FcWifiRssi();		//Update wifirssi visual
+            /*for (let i = 0; i < LedNum; i++) {   //Apply JSON Data on html IdLedLight[] objects
+                if (obj.Leds[i] == 'On') {
+                    IdLedLight[i].style["background"] = "Lime";
+                } else {
+                    IdLedLight[i].style["background"] = "Gray";
+                }
+            }*/
+            document.getElementById("LedStateJS").innerHTML = LedStateJSON;
+        };
+
+        function FcWifiRssi() {
+            var Idwrssi = document.getElementById("wrssi");
+            if (wifiRssi > -50) {
+            Idwrssi.className = "WRssi-4"; 						//Amazing
+            } else {
+                if (wifiRssi <= -50 && wifiRssi > -67) { Idwrssi.className = "WRssi-3"; }	//Very Good
+                if (wifiRssi <= -67 && wifiRssi > -70) { Idwrssi.className = "WRssi-2"; }	//Okay
+                if (wifiRssi <= -70 && wifiRssi > -90) { Idwrssi.className = "WRssi-1"; }	//Not Good
+                if (wifiRssi <= -90) { Idwrssi.className = "WRssi-0"; }//Lost
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', FCledstate, false);   //Run FC when page was loaded
+
+        function HtmlButton(i) {
+            document.write("<td align=\"center\"><button class=\"LedLight\" id=\"LedLight[" + i + "]\" onclick=\"FCledToggle(" + i + ")\"> Toggle Led" + i + " </button></td>");
+        }
+
+        function HtmlLightButton(i,v,l) {
+            document.write("<td align=\"center\"><button onclick=\"FCledNumVal(" + i + "," + v + ")\">" + l + " </button></td>");
+        }
+
+      </script>
+
+</head>
+
+
+
+
+<body style="background-color:hsl(38, 32%, 79%);">
+    <table width=180 border="0">
+        <tr><td colspan="4" align="center">Time <span id="TimeVal"></span></td></tr>
+        <tr>
+            <script>
+                for (let index = 0; index < 4 ; index++) {
+               // HtmlButton(index);
+                }
+            </script>
+            <td colspan="4"><div id=wrssi class="WRssi-0"><div class="wv4 stWLev"><div class="wv3 stWLev"><div class="wv2 stWLev"><div class="wv1 stWLev"></div></div></div></div></div></td> 
+        </tr>
+        <tr><td colspan="4" align="center"><font size="1"><div id="LedStateJS"> </div></font></td></tr>
+        <tr><td>
+        </td></tr>
+        <tr>
+            <script>HtmlLightButton(0, 1, "100%");</script>
+            <td align="center"><input name="LedInputVal" type="text" size="3" onkeydown="FCledInputVal(0)"></td>
+        </tr>
+        <tr>
+            <script> HtmlLightButton(0, -80, "80%"); </script>
+   
+        </tr>
+        <tr>
+            <script>HtmlLightButton(0, -45, "45%");</script>
+        </tr>
+        <tr>
+            <script>HtmlLightButton(0, -25, "25%");</script>
+        </tr>
+        <tr>
+            <script>HtmlLightButton(0, -10, "10%");</script>
+            <script>HtmlLightButton(0, 100, " Flash 100%");</script>
+        </tr>
+        <tr>
+            <script>HtmlLightButton(0, 0, "Off");</script>
+            <script>HtmlLightButton(0, 30, " Flash 30%");</script>
+        </tr>
+
+
+                </table >
+
+
+
+</body >
+
+
+</html >
