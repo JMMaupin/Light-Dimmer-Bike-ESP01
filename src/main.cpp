@@ -27,7 +27,7 @@ bool LedDgVal[NumLeds];
 
 s8_t AnalogTarget[NumLeds];
 s8_t AnalogOutVal[NumLeds];
-s8_t AnalogSw[AnalogIndexMax] = { 0, -10, -25, -45, -80, 1, 30, 100 };
+s8_t AnalogSw[AnalogIndexMax] = { 0, 10, 25, 45, 80, 100, -30, -100 };
 u8_t AnalogSwIndex;
 bool ChangeLongMode;
 u8_t LongModeIndex;
@@ -89,8 +89,8 @@ void ServeIndexFile() {
 
 void ToggleLED(int Ledt) {
     if (AnalogOut[Ledt]) {
-        if (LedDgVal[Ledt]) { AnalogTarget[Ledt] = 0; LedDgVal[Ledt] = 0; }
-        else                { AnalogTarget[Ledt] = 1; LedDgVal[Ledt] = 1; }
+        if (LedDgVal[Ledt]) { AnalogTarget[Ledt] = 0;   LedDgVal[Ledt] = 0; }
+        else                { AnalogTarget[Ledt] = 100; LedDgVal[Ledt] = 1; }
     } else {
         LedDgVal[Ledt] = !LedDgVal[Ledt];
     }
@@ -217,20 +217,19 @@ void loop() {
     ArduinoOTA.handle();
 
     if (Tmr.Ev10_1ms == 6) {
-        if      (AnalogTarget[OutAng] == 1) { if (AnalogOutVal[OutAng] <= (MaxVal - AnalogStepInc)) { AnalogOutVal[OutAng] += AnalogStepInc; } }
-        else if (AnalogTarget[OutAng] == 0) { if (AnalogOutVal[OutAng] >= AnalogStepInc)            { AnalogOutVal[OutAng] -= AnalogStepInc; } }
-        else if (AnalogTarget[OutAng] < 0)  {
-            if (abs(AnalogOutVal[OutAng] + AnalogTarget[OutAng]) >= AnalogStepInc) {
-                if (AnalogOutVal[OutAng] + AnalogStepInc <= (-AnalogTarget[OutAng])) { AnalogOutVal[OutAng] += AnalogStepInc; }
-                if (AnalogOutVal[OutAng] - AnalogStepInc >= (-AnalogTarget[OutAng])) { AnalogOutVal[OutAng] -= AnalogStepInc; }
+        if      (AnalogTarget[OutAng] == 0) { if (AnalogOutVal[OutAng] >= AnalogStepInc)             { AnalogOutVal[OutAng] -= AnalogStepInc; } }
+        else if (AnalogTarget[OutAng] > 0)  {
+            if (abs(AnalogOutVal[OutAng] - AnalogTarget[OutAng]) >= AnalogStepInc) {
+                if (AnalogOutVal[OutAng] + AnalogStepInc <= AnalogTarget[OutAng]) { AnalogOutVal[OutAng] += AnalogStepInc; }
+                if (AnalogOutVal[OutAng] - AnalogStepInc >= AnalogTarget[OutAng]) { AnalogOutVal[OutAng] -= AnalogStepInc; }
             }
         }
     }
 
-    if (PWMEndPulse && (AnalogTarget[OutAng] > 1)) {
+    if (PWMEndPulse && (AnalogTarget[OutAng] < 0)) {
         PWMEndPulse = false;
         if (++PWMPulsesCnt > 5) { PWMPulsesCnt = 0; }
-        AnalogOutVal[OutAng] = (PWMPulsesCnt > 1) ? AnalogTarget[OutAng] : 0;
+        AnalogOutVal[OutAng] = (PWMPulsesCnt > 1) ? (-AnalogTarget[OutAng]) : 0;
     }
 
     for (size_t i = 0; i < NumLeds; i++) {
