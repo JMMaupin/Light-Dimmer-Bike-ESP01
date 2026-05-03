@@ -191,15 +191,15 @@ void loop() {
         u8_t i = 0;
         if (DgR(Input[i]) == LOW) {
             if (InputUp[i] < 500) { ++InputUp[i]; }
-            if (InputUp[i] == 200) { AnalogSwIndex = 0; AnalogTarget[OutAng] = AnalogSw[AnalogSwIndex]; }
+            if (InputUp[i] == 200) { AnalogSwIndex = 0; AnalogTarget[OutAng] = AnalogSw[AnalogSwIndex]; spln(AnalogTarget[OutAng]); }
             if (InputUp[i] == 400) {
-                if (APOn) { WiFi.softAPdisconnect(true); APOn = false; AnalogTarget[OutAng] = AnalogSw[1]; }
-                else      { WifiApStart(); AnalogTarget[OutAng] = AnalogSw[3]; }
+                if (APOn) { WiFi.softAPdisconnect(true); APOn = false; AnalogTarget[OutAng] = AnalogSw[1]; spln(AnalogTarget[OutAng]); }
+                else      { WifiApStart(); AnalogTarget[OutAng] = AnalogSw[3]; spln(AnalogTarget[OutAng]); }
             }
         } else {
             if (InputUp[i] > 0 && InputUp[i] < 200) {
-                if      (InputUp[i] > 120) { if (++AnalogSwIndex >= AnalogIndexMax || AnalogSwIndex < 6) { AnalogSwIndex = 6; } AnalogTarget[OutAng] = AnalogSw[AnalogSwIndex]; ChModeTimer = 300; }
-                else if (InputUp[i] > 40)  { if (++AnalogSwIndex > 5) { AnalogSwIndex = 1; } AnalogTarget[OutAng] = AnalogSw[AnalogSwIndex]; ChModeTimer = 300; }
+                if      (InputUp[i] > 120) { if (++AnalogSwIndex >= AnalogIndexMax || AnalogSwIndex < 6) { AnalogSwIndex = 6; } AnalogTarget[OutAng] = AnalogSw[AnalogSwIndex]; spln(AnalogTarget[OutAng]); ChModeTimer = 300; }
+                else if (InputUp[i] > 40)  { if (++AnalogSwIndex > 5) { AnalogSwIndex = 1; } AnalogTarget[OutAng] = AnalogSw[AnalogSwIndex]; spln(AnalogTarget[OutAng]); ChModeTimer = 300; }
                 else                       { ChangeLongMode = true; ChModeTimer = 0; }
             }
             InputUp[i] = 0;
@@ -208,6 +208,7 @@ void loop() {
                 if (++LongModeIndex > 1) { LongModeIndex = 0; }
                 AnalogSwIndex = LongMode[LongModeIndex];
                 AnalogTarget[OutAng] = AnalogSw[AnalogSwIndex];
+                spln(AnalogTarget[OutAng]);
             }
             if (ChModeTimer > 0) { ChModeTimer--; if (ChModeTimer == 1) { LongMode[LongModeIndex] = AnalogSwIndex; } }
         }
